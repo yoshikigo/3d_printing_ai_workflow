@@ -4,15 +4,55 @@ A self-hosted agent workflow that takes a 3D model, or a plain-text description 
 
 ![Print queue (demo data)](docs/screenshots/queue.png)
 
-**How the AI parts work together**
+## AI workflow
 
+**From a model to a finished print**
+
+```mermaid
+flowchart TD
+    TXT["Text description"]:::person --> CAD["Claude builds the part"]:::claude
+    CAD --> OK{"Person approves<br/>the shape"}:::person
+    OK --> GEO
+    IN["Model file or link"]:::person --> GEO["Code measures geometry<br/>and scores difficulty"]:::code
+    RULES[("Rules learned<br/>from past reviews")]:::code --> Q
+    GEO --> Q["Local Qwen<br/>proposes print settings"]:::local
+    Q --> S["PrusaSlicer slices"]:::code
+    S --> C{"Claude reviews<br/>stronger model for hard parts"}:::claude
+    C -- "rejected, with reasons<br/>(3 rounds by default)" --> Q
+    C -- "new general rule" --> RULES
+    C -- "still failing" --> T["Claude takes over"]:::claude
+    C -- "approved" --> H{"Person approves"}:::person
+    T --> H
+    H --> P["Print"]:::code
+    P --> F["Photo and notes"]:::person
+    F --> N["Claude and Qwen<br/>suggest the next version"]:::claude
+    N -- "person agrees" --> GEO
+
+    classDef local fill:#d9f2e3,stroke:#1a7f4b,color:#0b2e1c
+    classDef claude fill:#fde3d3,stroke:#c4562a,color:#4a1d0a
+    classDef person fill:#dbe9ff,stroke:#2f6fdb,color:#0c2450
+    classDef code fill:#eceff3,stroke:#6b7685,color:#1c232c
 ```
-model or text ─▶ geometry analysis (code) ─▶ local Qwen proposes settings ─▶ PrusaSlicer
-                                                     ▲                           │
-                                                     └── reasons for rejection ── Claude reviews
-                                                                                 │
-                                  person approves ─▶ print ─▶ camera checks ─▶ photo feedback ─▶ next version
+
+**While it prints:** cheap checks run often and call the vision model when something looks wrong. Claude is asked only if the vision model agrees. Intervals are the defaults.
+
+```mermaid
+flowchart LR
+    CAM["Camera frame<br/>every 15 seconds"]:::code --> CV{"OpenCV"}:::code
+    CAM --> DET{"Obico or YOLO<br/>if enabled"}:::local
+    CV -- "suspicious" --> VLM{"Local vision<br/>model"}:::local
+    DET -- "suspicious" --> VLM
+    TM["Fixed check<br/>every 5 minutes"]:::code --> VLM
+    VLM -- "suspicious" --> CL{"Claude<br/>confirms"}:::claude
+    CL -- "confirmed" --> A["Alert, and pause<br/>if auto-pause is on"]:::person
+
+    classDef local fill:#d9f2e3,stroke:#1a7f4b,color:#0b2e1c
+    classDef claude fill:#fde3d3,stroke:#c4562a,color:#4a1d0a
+    classDef person fill:#dbe9ff,stroke:#2f6fdb,color:#0c2450
+    classDef code fill:#eceff3,stroke:#6b7685,color:#1c232c
 ```
+
+Green = local model · orange = Claude · blue = person · grey = code or data
 
 - **Draft and review loop:** Qwen drafts, Claude approves or rejects with reasons, up to 3 rounds by default. After that Claude takes over.
 - **Model routing:** code scores how hard a part is and sends only the hard ones to a stronger model.
