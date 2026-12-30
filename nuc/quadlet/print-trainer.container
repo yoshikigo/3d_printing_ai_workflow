@@ -1,0 +1,26 @@
+# 自己訓練的 YOLO：訓練與推論服務。映像檔：
+#   sudo podman build -t localhost/print-trainer -f trainer/Containerfile trainer
+[Unit]
+Description=YOLO trainer for 3D print failure detection
+After=network-online.target tailscaled.service
+RequiresMountsFor=/mnt/data/3d-print
+
+[Container]
+ContainerName=print-trainer
+Image=localhost/print-trainer:latest
+Network=host
+AddDevice=nvidia.com/gpu=GPU-VISION-UUID
+# TRAINER_TOKEN 放在這個檔案
+EnvironmentFile=/etc/3d-print/secrets.env
+Environment=TRAINER_DATA=/data
+Volume=/mnt/data/3d-print/trainer:/data
+# Ultralytics 下載的基礎模型、字型等快取也放在外接硬碟
+Volume=/mnt/data/3d-print/trainer/ultralytics-config:/root/.config/Ultralytics
+# PyTorch DataLoader 需要比較大的共享記憶體
+PodmanArgs=--shm-size=8g
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,11 @@
+# YOLO 訓練與推論服務。在 Arch NUC 上：
+#   podman build -t localhost/print-trainer -f trainer/Containerfile trainer
+# 執行方式見 README「自己訓練 YOLO」。
+FROM docker.io/ultralytics/ultralytics:latest
+RUN pip install --no-cache-dir flask gunicorn
+WORKDIR /srv
+COPY server.py .
+ENV TRAINER_DATA=/data
+EXPOSE 8765
+# 訓練在背景執行緒跑，所以只能一個 worker
+CMD ["gunicorn", "-w", "1", "--threads", "4", "--timeout", "120", "-b", "0.0.0.0:8765", "server:app"]

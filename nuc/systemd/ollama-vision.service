@@ -1,0 +1,33 @@
+# 第二個原生 Ollama：看圖模型（qwen3-vl:8b），綁 RTX 3080 Ti，聽 11435。
+# 跟原本的 ollama.service（切片模型、3090、11434）共用 /var/lib/ollama 的模型，模型只存一份。
+# 安裝：sudo install -m 644 ollama-vision.service /etc/systemd/system/
+#       把 GPU-VISION-UUID 換成 3080 Ti 的 UUID（nvidia-smi -L），再 systemctl enable --now ollama-vision
+[Unit]
+Description=Ollama (vision model, RTX 3080 Ti)
+Wants=network-online.target
+After=network.target network-online.target tailscaled.service
+
+[Service]
+ExecStart=/usr/bin/ollama serve
+WorkingDirectory=/var/lib/ollama
+Environment="HOME=/var/lib/ollama"
+Environment="OLLAMA_MODELS=/var/lib/ollama"
+Environment="CUDA_VISIBLE_DEVICES=GPU-VISION-UUID"
+Environment="OLLAMA_HOST=0.0.0.0:11435"
+Environment="OLLAMA_KEEP_ALIVE=-1"
+Environment="OLLAMA_FLASH_ATTENTION=1"
+Environment="OLLAMA_CONTEXT_LENGTH=8192"
+Environment="OLLAMA_NUM_PARALLEL=1"
+Environment="OLLAMA_MAX_LOADED_MODELS=1"
+User=ollama
+Group=ollama
+Restart=on-failure
+RestartSec=3
+RestartPreventExitStatus=1
+Type=simple
+PrivateTmp=yes
+ProtectSystem=full
+ProtectHome=yes
+
+[Install]
+WantedBy=multi-user.target

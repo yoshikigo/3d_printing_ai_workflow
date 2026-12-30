@@ -1,0 +1,22 @@
+# Obico 失敗偵測（只用它的 ML API），跟看圖模型共用 3080 Ti。映像檔要先自己建：
+#   git clone https://github.com/TheSpaghettiDetective/obico-server.git /mnt/data/3d-print/src/obico-server
+#   sudo podman build --from docker.io/thespaghettidetective/ml_api_base:1.4 -t localhost/obico-ml-api /mnt/data/3d-print/src/obico-server/ml_api
+[Unit]
+Description=Obico ML API (failure detection)
+After=network-online.target tailscaled.service
+
+[Container]
+ContainerName=obico-ml
+Image=localhost/obico-ml-api:latest
+Network=host
+AddDevice=nvidia.com/gpu=GPU-VISION-UUID
+# ML_API_TOKEN 放在這個檔案
+EnvironmentFile=/etc/3d-print/secrets.env
+Exec=gunicorn --bind 0.0.0.0:3333 --workers 1 --timeout 120 wsgi
+
+[Service]
+Restart=always
+TimeoutStartSec=600
+
+[Install]
+WantedBy=multi-user.target

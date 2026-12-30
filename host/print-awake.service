@@ -1,0 +1,20 @@
+# 主機上的防待機小服務。安裝：
+#   sudo install -m 755 host/print-awake.py /usr/local/bin/print-awake
+#   sudo install -m 644 host/print-awake.service /etc/systemd/system/
+#   echo 'PW_API_KEY=<跟網站一樣的 PW_API_KEY>' | sudo tee /etc/print-awake.env && sudo chmod 600 /etc/print-awake.env
+#   sudo systemctl daemon-reload && sudo systemctl enable --now print-awake
+[Unit]
+Description=Keep the laptop awake while the 3D printer is printing
+After=network-online.target systemd-logind.service
+Wants=network-online.target
+
+[Service]
+EnvironmentFile=-/etc/print-awake.env
+# SLES 15 的系統 python3 是 3.6：程式只用 3.6 有的功能；中文訊息固定用 UTF-8 輸出
+Environment=PYTHONIOENCODING=utf-8
+ExecStart=/usr/bin/python3 /usr/local/bin/print-awake
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,18 @@
+__pycache__/
+*.pyc
+venv/
+data/
+config.env
+
+# 金鑰、token、密碼：不要放進 git（範本檔除外）
+.env
+.env.*
+*.env
+!.env.example
+!*.example.env
+config.env
+secrets*
+!nuc/secrets.example.env
+*.pem
+*.key
+credentials*.json

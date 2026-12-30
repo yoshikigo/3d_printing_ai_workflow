@@ -1,0 +1,11 @@
+# 貼進 Arch 上既有 Prometheus 的 /etc/prometheus/prometheus.yml，放在 scrape_configs: 底下（注意縮排兩格）。
+# SLES-HOST.TAILNET.ts.net 換成 SLES 筆電 `tailscale serve status` 顯示的網址。
+  - job_name: print-workflow          # SLES 筆電上的 3D 列印網站
+    scheme: https
+    metrics_path: /metrics
+    scrape_interval: 30s
+    static_configs:
+      - targets: ["SLES-HOST.TAILNET.ts.net"]
+    # 網站有設 PW_METRICS_TOKEN 的話：
+    # authorization:
+    #   credentials: "<PW_METRICS_TOKEN>"

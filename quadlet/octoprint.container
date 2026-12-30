@@ -1,0 +1,24 @@
+[Unit]
+Description=OctoPrint
+
+[Container]
+ContainerName=octoprint
+Image=docker.io/octoprint/octoprint:latest
+Network=print.network
+# 只聽本機（OctoPrint 沒有要給別台電腦直接連）
+PublishPort=127.0.0.1:5000:80
+AddDevice=/dev/ttyUSB0
+# USB 攝影機；沒接攝影機就把這三行拿掉
+AddDevice=/dev/video0
+Environment=ENABLE_MJPG_STREAMER=true
+Environment=MJPG_STREAMER_INPUT=-n -r 1280x720 -f 10
+# 沿用你自己的 dialout（序列埠）、video（鏡頭）群組。SLES 15 SP6 的 podman 4.9 沒有 GroupAdd=（5.x 才有），
+# 所以用 PodmanArgs。keep-groups 需要 crun（見 README）。
+PodmanArgs=--group-add keep-groups
+Volume=octoprint:/octoprint
+
+[Service]
+Restart=on-failure
+
+[Install]
+WantedBy=default.target

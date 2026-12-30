@@ -1,0 +1,27 @@
+[Unit]
+Description=3D 列印工作流網站
+After=octoprint.service
+
+[Container]
+ContainerName=print-workflow
+Image=localhost/print-workflow:latest
+Network=print.network
+# 只聽本機；其他電腦（NUC 的 Obico、Prometheus）走 tailscale serve 的 https 網址
+PublishPort=127.0.0.1:8080:8080
+Volume=print-workflow-data:/data
+Volume=%h/3d:/library
+UserNS=keep-id:uid=1000,gid=1000
+Environment=OCTOPRINT_URL=http://octoprint:80
+Environment=OLLAMA_URL=http://host.containers.internal:11434
+Environment=PW_VISION_URL=http://host.containers.internal:11435
+# 本地模型放在別台（例如 Tailscale 上的 Arch NUC）：在 print-workflow.env 設 OLLAMA_URL、PW_VISION_URL 等，
+# 或直接在網站「自動切片設定 → 本地模型」改
+# OCTOPRINT_API_KEY、PW_API_KEY，以及 Claude Code 認證
+# （CLAUDE_CODE_OAUTH_TOKEN 為主，ANTHROPIC_API_KEY 是選用的備援）、Langfuse 設定放在這個檔案裡
+EnvironmentFile=%h/.config/print-workflow.env
+
+[Service]
+Restart=on-failure
+
+[Install]
+WantedBy=default.target

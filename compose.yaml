@@ -1,0 +1,63 @@
+# podman-compose up -d
+# 印表機 USB 路徑如果不是 /dev/ttyUSB0，改下面 devices 那一行
+services:
+  octoprint:
+    image: docker.io/octoprint/octoprint:latest
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5000:80"
+    devices:
+      - /dev/ttyUSB0:/dev/ttyUSB0
+      - /dev/video0:/dev/video0    # USB 攝影機；沒接攝影機就把這行和下面的 ENABLE_MJPG_STREAMER 拿掉
+    environment:
+      ENABLE_MJPG_STREAMER: "true"
+      CAMERA_DEV: /dev/video0
+      MJPG_STREAMER_INPUT: "-n -r 1280x720 -f 10"
+    group_add:
+      - keep-groups        # rootless podman：沿用你自己的 dialout（序列埠）和 video（攝影機）群組權限
+    volumes:
+      - octoprint:/octoprint
+
+  workflow:
+    build: .
+    image: localhost/print-workflow:latest
+    restart: unless-stopped
+    depends_on:
+      - octoprint
+    ports:
+      - "127.0.0.1:8080:8080"
+    # 容器裡的 pw 使用者（uid 1000）對應到你自己，這樣 ~/3d 裡的檔案是你的
+    userns_mode: "keep-id:uid=1000,gid=1000"
+    environment:
+      OCTOPRINT_URL: http://octoprint:80
+      OCTOPRINT_API_KEY: ${OCTOPRINT_API_KEY:-}
+      PW_API_KEY: ${PW_API_KEY:-change-me}
+      # Claude Code 認證：主要用訂閱帳號（Pro/Max），在任一台電腦跑 `claude setup-token`，把產生的 token 填這裡
+      CLAUDE_CODE_OAUTH_TOKEN: ${CLAUDE_CODE_OAUTH_TOKEN:-}
+      #   選用的備援：API 金鑰（按用量計費），訂閱登入失效或額度用完時才用
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      PW_CLAUDE_MAX_BUDGET_USD: ${PW_CLAUDE_MAX_BUDGET_USD:-3}
+      PW_CLAUDE_MODEL: ${PW_CLAUDE_MODEL:-claude-sonnet-5-6}                    # 平常用（網站可以改）
+      PW_CLAUDE_HARD_MODEL: ${PW_CLAUDE_HARD_MODEL:-claude-opus-5-6}            # 難題用（網站可以改）
+      # 本地模型預設值（網站「自動切片設定」可以改，改了以網站為準）。
+      # 可以填 Tailscale IP，例如 http://100.64.0.10:11434；Ollama 在這台筆電上就用 host.containers.internal
+      OLLAMA_URL: ${OLLAMA_URL:-http://host.containers.internal:11434}          # 切片模型（主要）
+      PW_QWEN_MODEL: ${PW_QWEN_MODEL:-qwen4-35b-a3b-64k:latest}
+      PW_SLICE_NUM_CTX: ${PW_SLICE_NUM_CTX:-65536}
+      PW_SLICE_FALLBACK_URL: ${PW_SLICE_FALLBACK_URL:-}                        # 切片模型（備援，可空白）
+      PW_SLICE_FALLBACK_MODEL: ${PW_SLICE_FALLBACK_MODEL:-}
+      PW_VISION_URL: ${PW_VISION_URL:-http://host.containers.internal:11435}    # 看圖模型（主要）
+      PW_VISION_MODEL: ${PW_VISION_MODEL:-qwen3-vl:8b}
+      PW_VISION_FALLBACK_URL: ${PW_VISION_FALLBACK_URL:-}
+      PW_VISION_FALLBACK_MODEL: ${PW_VISION_FALLBACK_MODEL:-}
+      PW_METRICS_TOKEN: ${PW_METRICS_TOKEN:-}                                  # /metrics 要不要密碼（空白 = 不用）
+      LANGFUSE_BASE_URL: ${LANGFUSE_BASE_URL:-}                                # Langfuse 追蹤（選用，三個都設才會送）
+      LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-}
+      LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-}
+    volumes:
+      - workflow-data:/data
+      - ${HOME}/3d:/library        # 切好的模型依分類存在 ~/3d/<分類>/<模型>/
+
+volumes:
+  octoprint:
+  workflow-data:
