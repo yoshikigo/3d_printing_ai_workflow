@@ -647,3 +647,9 @@ pytest tests      # 新模型流程的測試需要 prusa-slicer，沒有會自�
 - 網站沒有登入功能，請只在信任的區網使用，不要對外開放。
 - 自動切片只會產生檔案，所有列印都要你在網站上按確認。
 - 「開印」前網站會檢查 OctoPrint 是否待命，但不會檢查熱床上有沒有東西，開印前請自己確認。
+
+## 授權 License
+
+本 repo 的原始碼採用 [Apache-2.0](LICENSE)。第三方元件各自的授權不變：Ultralytics（只有 `trainer/` 使用）為 AGPL-3.0，Sculta 為 GPL-3.0，PrusaSlicer 和 OctoPrint 為 AGPL-3.0。散布包含它們的映像檔，或把 `trainer/` 做成對外服務時，需遵守它們的授權。
+
+The source code here is Apache-2.0. Third-party components keep their own licenses. Ultralytics, used only by `trainer/`, is AGPL-3.0, so distributing it or offering it as a network service carries AGPL obligations.
